@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>VanBerto's — Quiz Internet Segura & TIC 🔒</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#050b18;--cyan:#00e5ff;--gold:#FFD600;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Nunito',sans-serif;color:#fff;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 15% 25%,rgba(0,229,255,.18),transparent 50%),
+    radial-gradient(ellipse at 85% 75%,rgba(124,58,237,.18),transparent 50%),
+    radial-gradient(ellipse at 50% 10%,rgba(0,100,200,.10),transparent 40%),
+    linear-gradient(160deg,#020610,#05091a,#060420);}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 10% 20%,rgba(0,229,255,.65),transparent),
+    radial-gradient(1px 1px at 30% 60%,rgba(0,200,255,.45),transparent),
+    radial-gradient(2px 2px at 55% 12%,rgba(0,229,255,.55),transparent),
+    radial-gradient(1px 1px at 75% 40%,rgba(100,220,255,.5),transparent),
+    radial-gradient(1.5px 1.5px at 88% 8%,rgba(0,229,255,.60),transparent),
+    radial-gradient(1px 1px at 20% 85%,rgba(0,200,255,.45),transparent),
+    radial-gradient(2px 2px at 65% 80%,rgba(0,229,255,.40),transparent),
+    radial-gradient(1px 1px at 42% 50%,rgba(100,200,255,.45),transparent);
+  animation:twk 4s ease-in-out infinite alternate;}
+@keyframes twk{0%{opacity:.4;}100%{opacity:1;}}
+#wrap{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;}
+
+/* HUD */
+#hud{flex-shrink:0;height:52px;display:flex;align-items:center;padding:0 10px;gap:8px;
+  background:linear-gradient(180deg,rgba(2,6,20,.98),rgba(5,10,28,.95));
+  border-bottom:2px solid rgba(0,229,255,.22);backdrop-filter:blur(14px);
+  box-shadow:0 2px 20px rgba(0,0,0,.5);}
+#hudL{display:flex;flex-direction:column;gap:1px;min-width:64px;}
+#scoreTxt{font-family:'Fredoka One',cursive;color:var(--cyan);font-size:clamp(13px,3.8vw,20px);
+  text-shadow:0 0 12px rgba(0,229,255,.5);line-height:1;}
+#livesRow{display:flex;gap:2px;}
+.heart{font-size:clamp(11px,3.5vw,17px);transition:all .25s;}
+.heart.lost{opacity:.18;filter:grayscale(1);transform:scale(.65);}
+@keyframes heartBreak{0%{transform:scale(1);}20%{transform:scale(1.5);filter:brightness(2);}40%{transform:scale(.5);filter:grayscale(1);}100%{transform:scale(.65);opacity:.18;filter:grayscale(1);}}
+.heart.breaking{animation:heartBreak .6s ease both;}
+#hudM{flex:1;display:flex;justify-content:center;align-items:center;}
+#progTxt{font-family:'Fredoka One',cursive;color:rgba(255,255,255,.45);font-size:clamp(10px,2.5vw,13px);}
+#hudR{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.hbtn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  color:#fff;border-radius:9px;width:32px;height:32px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:15px;transition:all .15s;touch-action:manipulation;}
+.hbtn:active{transform:scale(.88);}
+
+/* PROGRESS BAR */
+#progBar{position:absolute;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,#00e5ff,#00acc1,#7c3aed,#00e5ff);
+  background-size:200% 100%;animation:progGlow 3s ease infinite;
+  transition:width .5s ease;box-shadow:0 0 10px rgba(0,229,255,.6);z-index:10;}
+@keyframes progGlow{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+
+/* GAME AREA */
+#gameArea{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:clamp(8px,2.5vw,18px) clamp(10px,3vw,24px);
+  gap:clamp(8px,1.8vw,14px);overflow:hidden;position:relative;}
+
+/* QUESTION CARD */
+#qCard{width:100%;max-width:520px;
+  background:linear-gradient(160deg,rgba(8,16,44,.97),rgba(4,8,22,.97));
+  border:2px solid rgba(0,229,255,.25);border-radius:22px;
+  padding:clamp(12px,3vw,20px) clamp(14px,4vw,26px);
+  box-shadow:0 10px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(0,229,255,.07);
+  display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.5vw,10px);
+  backdrop-filter:blur(14px);}
+@keyframes qCardIn{from{opacity:.6;transform:scale(.97) translateY(8px);}to{opacity:1;transform:none;}}
+#qCard.new-q{animation:qCardIn .22s ease both;}
+
+/* EMOJI + TIMER RING */
+#qEmojiWrap{position:relative;display:flex;justify-content:center;align-items:center;}
+#qEmoji{font-size:clamp(44px,12vw,72px);line-height:1;
+  filter:drop-shadow(0 4px 16px rgba(0,229,255,.35));display:block;}
+@keyframes emojiPop{0%{transform:scale(1);}35%{transform:scale(1.3) rotate(-8deg);}65%{transform:scale(1.18) rotate(5deg);}100%{transform:scale(1);}}
+#qCard.correct-pop #qEmoji{animation:emojiPop .5s ease both;}
+#timerWrap{position:absolute;top:-12px;right:-12px;z-index:5;}
+#timerSvg{display:block;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6));}
+#timerArc{transform-origin:center;transform:rotate(-90deg);transition:stroke-dashoffset 1s linear;}
+#timerTxt{font-family:'Fredoka One',cursive;font-size:11px;fill:var(--cyan);text-anchor:middle;dominant-baseline:middle;}
+#timerWrap.urgent #timerArc{stroke:#ff5252;}
+#timerWrap.urgent #timerTxt{fill:#ff5252;}
+@keyframes timerPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.14);}}
+#timerWrap.urgent{animation:timerPulse .45s ease-in-out infinite;}
+
+#qCat{font-size:clamp(9px,2.2vw,11px);color:rgba(0,229,255,.75);
+  font-family:'Fredoka One',cursive;letter-spacing:1.5px;text-transform:uppercase;
+  background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.18);border-radius:20px;padding:3px 12px;}
+#qText{font-family:'Fredoka One',cursive;font-size:clamp(15px,4vw,22px);
+  color:#fff;text-align:center;line-height:1.25;}
+
+/* CORRECT GLOW */
+@keyframes cardGlow{0%{border-color:rgba(0,229,255,.25);}50%{border-color:rgba(0,255,150,.7);box-shadow:0 10px 40px rgba(0,0,0,.55),0 0 40px rgba(0,230,118,.35);}100%{border-color:rgba(0,229,255,.25);}}
+#qCard.correct-glow{animation:cardGlow .6s ease;}
+/* SHAKE on wrong */
+@keyframes qShake{0%,100%{transform:translateX(0);}15%{transform:translateX(-8px) rotate(-1.5deg);}35%{transform:translateX(7px) rotate(1deg);}55%{transform:translateX(-5px);}75%{transform:translateX(4px);}90%{transform:translateX(-2px);}}
+#qCard.shake{animation:qShake .45s ease-in-out;}
+
+/* STREAK */
+#streakBadge{display:none;align-items:center;gap:4px;
+  background:rgba(4,8,28,.92);border:1.5px solid rgba(255,140,0,.7);
+  border-radius:20px;padding:3px 10px;
+  font-family:'Fredoka One',cursive;font-size:clamp(11px,3vw,14px);
+  color:#FF8C00;box-shadow:0 0 14px rgba(255,140,0,.4);}
+@keyframes streakPop{0%{transform:scale(.4);opacity:0;}65%{transform:scale(1.25);}100%{transform:scale(1);opacity:1;}}
+#streakBadge.pop{animation:streakPop .38s cubic-bezier(.34,1.56,.64,1) both;}
+
+/* OPTIONS */
+#optGrid{width:100%;max-width:520px;display:grid;grid-template-columns:1fr 1fr;gap:clamp(7px,1.8vw,12px);}
+@keyframes optIn{from{opacity:0;transform:translateY(10px) scale(.96);}to{opacity:1;transform:none;}}
+.opt-btn{font-family:'Fredoka One',cursive;font-size:clamp(12px,3.2vw,17px);
+  padding:clamp(12px,3vw,18px) clamp(8px,2vw,14px);
+  border-radius:16px;border:2px solid transparent;color:#fff;cursor:pointer;
+  transition:transform .13s,border-color .13s,box-shadow .13s;
+  text-align:center;line-height:1.2;touch-action:manipulation;
+  box-shadow:0 4px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18);
+  animation:optIn .28s ease both;position:relative;overflow:hidden;}
+.opt-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.15),transparent);pointer-events:none;}
+.opt-btn:nth-child(1){animation-delay:.04s;background:linear-gradient(145deg,#c62828,#e53935);}
+.opt-btn:nth-child(2){animation-delay:.08s;background:linear-gradient(145deg,#1565c0,#1e88e5);}
+.opt-btn:nth-child(3){animation-delay:.12s;background:linear-gradient(145deg,#2e7d32,#43a047);}
+.opt-btn:nth-child(4){animation-delay:.16s;background:linear-gradient(145deg,#4a1480,#7c3aed);}
+.opt-btn:hover:not(:disabled){transform:translateY(-3px) scale(1.02);box-shadow:0 8px 22px rgba(0,0,0,.5);}
+.opt-btn:active:not(:disabled){transform:scale(.95);}
+.opt-btn.correct{border-color:#00e676!important;box-shadow:0 0 28px rgba(0,230,118,.5),0 4px 16px rgba(0,0,0,.4)!important;transform:scale(1.05)!important;animation:correctPop .4s ease both;}
+.opt-btn.wrong{opacity:.45;border-color:rgba(255,255,255,.2)!important;}
+.opt-btn:disabled{cursor:default;}
+@keyframes correctPop{0%{transform:scale(1);}50%{transform:scale(1.10);}100%{transform:scale(1.05);}}
+.opt-lbl{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.28);font-size:.72em;margin-right:5px;flex-shrink:0;vertical-align:middle;}
+
+/* FEEDBACK */
+#fbk{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Fredoka One',cursive;font-size:clamp(22px,6vw,48px);
+  pointer-events:none;z-index:25;display:none;text-align:center;
+  text-shadow:0 0 28px currentColor,0 2px 0 rgba(0,0,0,.7);animation:fbkIn .3s ease both;}
+#fbk.ok{color:#00ff88;}#fbk.ng{color:#ff5252;}
+@keyframes fbkIn{from{opacity:0;transform:translate(-50%,-58%) scale(.4);}to{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+
+/* FLOATING SCORE */
+.float-score{position:absolute;font-family:'Fredoka One',cursive;
+  font-size:clamp(20px,5.5vw,34px);pointer-events:none;z-index:30;
+  text-shadow:0 0 20px currentColor,0 2px 0 rgba(0,0,0,.6);
+  animation:floatUp .9s ease-out both;}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}70%{opacity:1;transform:translateY(-60px) scale(1.15);}100%{opacity:0;transform:translateY(-90px) scale(.9);}}
+
+/* VANBERTO */
+#vb{position:absolute;bottom:clamp(4px,1.5vw,10px);left:clamp(4px,1.5vw,8px);z-index:20;
+  display:flex;align-items:flex-end;gap:6px;pointer-events:none;}
+#vbBot{width:clamp(30px,7vw,50px);animation:vbf 3s ease-in-out infinite;filter:drop-shadow(0 4px 12px rgba(0,229,255,.4));}
+@keyframes vbf{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+@keyframes vbBlink{0%,92%,100%{transform:scaleY(0);}95%{transform:scaleY(1);}}
+@keyframes waveVB{0%{transform:rotate(0);}25%{transform:rotate(-18deg);}50%{transform:rotate(0);}75%{transform:rotate(-18deg);}100%{transform:rotate(0);}}
+@keyframes vbd{0%{transform:translateY(0) rotate(0);}15%{transform:translateY(-16px) rotate(-12deg);}30%{transform:translateY(0);}45%{transform:translateY(-16px) rotate(12deg);}60%{transform:translateY(0);}80%{transform:translateY(-8px) rotate(-5deg);}100%{transform:translateY(0);}}
+@keyframes vbs{0%,100%{transform:translateX(0);}20%{transform:translateX(-6px) rotate(-5deg);}40%{transform:translateX(6px) rotate(5deg);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+#vbMsg{background:rgba(3,8,28,.96);border:2px solid rgba(0,229,255,.45);border-radius:16px;padding:8px 11px;
+  font-family:'Fredoka One',cursive;color:var(--cyan);font-size:clamp(10px,2.6vw,13px);
+  max-width:min(220px,50vw);line-height:1.5;backdrop-filter:blur(12px);
+  box-shadow:0 4px 24px rgba(0,0,0,.65);position:relative;}
+#vbMsg::after{content:'';position:absolute;left:-11px;bottom:14px;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:12px solid rgba(0,229,255,.35);}
+@media(max-width:400px){#vbMsg{max-width:40vw;font-size:9px;padding:5px 8px;}}
+
+/* MODALS */
+.movl{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;}
+.mbg{position:absolute;inset:0;background:rgba(1,3,12,.93);backdrop-filter:blur(14px);}
+.mcard{position:relative;z-index:1;
+  background:linear-gradient(155deg,rgba(6,12,36,.98),rgba(3,6,18,.98));
+  border:2px solid rgba(0,229,255,.30);border-radius:26px;
+  padding:clamp(18px,5vw,32px) clamp(20px,6vw,40px);text-align:center;width:min(440px,96%);
+  box-shadow:0 0 90px rgba(0,150,220,.10),0 24px 64px rgba(0,0,0,.65);}
+.mcard h2{font-family:'Fredoka One',cursive;color:var(--cyan);font-size:clamp(22px,6vw,34px);margin-bottom:8px;text-shadow:0 0 22px rgba(0,229,255,.5);}
+.mcard p{color:rgba(255,255,255,.60);font-size:clamp(12px,3vw,14px);line-height:1.75;margin-bottom:12px;}
+.mscore{font-family:'Fredoka One',cursive;font-size:clamp(48px,13vw,66px);color:var(--cyan);text-shadow:0 0 34px rgba(0,229,255,.7);line-height:1;}
+.bplay{font-family:'Fredoka One',cursive;background:linear-gradient(135deg,#0077cc,#00acc1);
+  border:none;color:#fff;font-size:clamp(16px,4.5vw,21px);padding:12px 40px;border-radius:50px;
+  cursor:pointer;box-shadow:0 6px 28px rgba(0,150,220,.45);margin-top:12px;transition:transform .1s;touch-action:manipulation;}
+.bplay:active{transform:scale(.96);}
+.bsec{font-family:'Fredoka One',cursive;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14);
+  color:rgba(255,255,255,.6);font-size:clamp(13px,3.5vw,15px);padding:9px 24px;border-radius:50px;
+  cursor:pointer;margin-top:8px;display:inline-block;touch-action:manipulation;}
+.diff-row{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap;}
+.dbtn{font-family:'Fredoka One',cursive;font-size:clamp(11px,2.8vw,13px);padding:8px 14px;border-radius:18px;
+  border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);
+  cursor:pointer;transition:all .2s;line-height:1.3;touch-action:manipulation;}
+.dbtn.on{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,.10);}
+.credit{color:rgba(255,255,255,.18);font-size:10px;margin-top:14px;font-family:'Fredoka One',cursive;}
+#endStats{display:flex;justify-content:center;gap:clamp(14px,4vw,24px);margin:10px 0 6px;flex-wrap:wrap;}
+.endStat{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.endStat .es-val{font-family:'Fredoka One',cursive;font-size:clamp(18px,5vw,26px);color:var(--cyan);text-shadow:0 0 12px rgba(0,229,255,.4);}
+.endStat .es-lbl{font-family:'Fredoka One',cursive;font-size:clamp(9px,2.2vw,11px);color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.5px;}
+#wrongList{width:100%;max-height:180px;overflow-y:auto;margin:8px 0 4px;display:flex;flex-direction:column;gap:5px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,80,80,.3) transparent;}
+#wrongList::-webkit-scrollbar{width:4px;}
+#wrongList::-webkit-scrollbar-thumb{background:rgba(255,80,80,.3);border-radius:2px;}
+.wrong-item{background:rgba(255,40,40,.09);border:1px solid rgba(255,80,80,.22);border-radius:10px;
+  padding:7px 11px;font-family:'Fredoka One',cursive;font-size:clamp(11px,2.8vw,13px);text-align:left;line-height:1.5;}
+.wi-q{color:rgba(255,255,255,.75);}
+.wi-wrong{color:#ff8080;}
+.wi-right{color:#00e676;}
+#wrongTitle{font-family:'Fredoka One',cursive;color:rgba(255,120,120,.85);font-size:clamp(12px,3vw,14px);margin-bottom:4px;}
+#confettiCanvas{position:fixed;inset:0;z-index:60;pointer-events:none;}
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div id="wrap">
+
+  <div id="hud">
+    <div id="hudL">
+      <div id="scoreTxt">⭐ 0</div>
+      <div id="livesRow">
+        <span class="heart" id="h1">❤️</span>
+        <span class="heart" id="h2">❤️</span>
+        <span class="heart" id="h3">❤️</span>
+      </div>
+    </div>
+    <div id="hudM"><span id="progTxt">0/20</span></div>
+    <div id="hudR">
+      <div id="streakBadge">🔥 <span id="streakNum">0</span></div>
+      <button class="hbtn" id="btnSnd">🔊</button>
+      <button class="hbtn" id="btnHome">🏠</button>
+    </div>
+  </div>
+
+  <div id="gameArea" style="display:none;">
+    <div id="progBar" style="width:0%"></div>
+    <div id="fbk"></div>
+
+    <div id="qCard">
+      <div id="qCat">categoria</div>
+      <div id="qEmojiWrap">
+        <div id="qEmoji">🔒</div>
+        <div id="timerWrap">
+          <svg id="timerSvg" width="44" height="44" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="18" fill="rgba(4,8,28,.88)" stroke="rgba(255,255,255,.08)" stroke-width="3.5"/>
+            <circle id="timerArc" cx="22" cy="22" r="18" fill="none"
+              stroke="#00e5ff" stroke-width="3.5" stroke-linecap="round"
+              stroke-dasharray="113.1" stroke-dashoffset="0"/>
+            <text id="timerTxt" x="22" y="23">20</text>
+          </svg>
+        </div>
+      </div>
+      <div id="qText">Pergunta</div>
+    </div>
+
+    <div id="optGrid">
+      <button class="opt-btn" id="opt0" onclick="checkAnswer(0)"><span class="opt-lbl">A</span><span id="opt0t"></span></button>
+      <button class="opt-btn" id="opt1" onclick="checkAnswer(1)"><span class="opt-lbl">B</span><span id="opt1t"></span></button>
+      <button class="opt-btn" id="opt2" onclick="checkAnswer(2)"><span class="opt-lbl">C</span><span id="opt2t"></span></button>
+      <button class="opt-btn" id="opt3" onclick="checkAnswer(3)"><span class="opt-lbl">D</span><span id="opt3t"></span></button>
+    </div>
+
+    <div id="vb">
+      <div id="vbBot">
+        <svg viewBox="0 0 80 90" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="vbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="100%" stop-color="#b3e8fc"/></linearGradient>
+            <linearGradient id="vvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#00b8d9"/></linearGradient>
+          </defs>
+          <circle cx="40" cy="42" r="34" fill="rgba(0,229,255,.10)"/>
+          <rect x="18" y="32" width="44" height="30" rx="13" fill="url(#vbg)"/>
+          <circle cx="40" cy="48" r="7" fill="#78909c"/>
+          <rect x="22" y="10" width="36" height="26" rx="13" fill="url(#vbg)"/>
+          <rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vvg)"/>
+          <rect x="26" y="15" width="28" height="16" rx="8" fill="#e0f7ff" opacity=".9" style="transform-origin:40px 23px;animation:vbBlink 5s ease-in-out infinite;"/>
+          <circle cx="33" cy="23" r="2.5" fill="#0f172a"/><circle cx="47" cy="23" r="2.5" fill="#0f172a"/>
+          <line x1="40" y1="10" x2="40" y2="4" stroke="#00e5ff" stroke-width="2"/>
+          <circle cx="40" cy="3" r="2.5" fill="#00e5ff"/>
+          <rect x="11" y="35" width="7" height="20" rx="3.5" fill="#cfd8dc"/>
+          <rect x="62" y="35" width="7" height="20" rx="3.5" fill="#cfd8dc" style="transform-origin:65.5px 35px;animation:waveVB 1.5s ease-in-out infinite;"/>
+          <rect x="22" y="60" width="12" height="8" rx="3" fill="#1f2937"/>
+          <rect x="46" y="60" width="12" height="8" rx="3" fill="#1f2937"/>
+        </svg>
+      </div>
+      <div id="vbMsg">Responde<br>depressa! 🔒</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INÍCIO -->
+<div class="movl" id="startMod">
+  <div class="mbg"></div>
+  <div class="mcard">
+    <div style="font-size:clamp(38px,10vw,56px);margin-bottom:4px;filter:drop-shadow(0 4px 16px rgba(0,229,255,.5));">🔒</div>
+    <h2>Quiz Internet Segura & TIC</h2>
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;">
+      <div style="width:clamp(38px,9vw,52px);animation:vbf 3s ease-in-out infinite;flex-shrink:0;filter:drop-shadow(0 3px 10px rgba(0,229,255,.4))">
+        <svg viewBox="0 0 80 90" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="vbgM" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="100%" stop-color="#b3e8fc"/></linearGradient><linearGradient id="vvgM" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#00b8d9"/></linearGradient></defs>
+          <circle cx="40" cy="42" r="34" fill="rgba(0,229,255,.10)"/>
+          <rect x="18" y="32" width="44" height="30" rx="13" fill="url(#vbgM)"/>
+          <circle cx="40" cy="48" r="7" fill="#78909c"/>
+          <rect x="22" y="10" width="36" height="26" rx="13" fill="url(#vbgM)"/>
+          <rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vvgM)"/>
+          <rect x="26" y="15" width="28" height="16" rx="8" fill="#e0f7ff" opacity=".9" style="transform-origin:40px 23px;animation:vbBlink 5s ease-in-out infinite;"/>
+          <circle cx="33" cy="23" r="2.5" fill="#0f172a"/><circle cx="47" cy="23" r="2.5" fill="#0f172a"/>
+          <line x1="40" y1="10" x2="40" y2="4" stroke="#00e5ff" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00e5ff"/>
+          <rect x="11" y="35" width="7" height="20" rx="3.5" fill="#cfd8dc"/>
+          <rect x="62" y="35" width="7" height="20" rx="3.5" fill="#cfd8dc" style="transform-origin:65.5px 35px;animation:waveVB 1.5s ease-in-out infinite;"/>
+          <rect x="22" y="60" width="12" height="8" rx="3" fill="#1f2937"/><rect x="46" y="60" width="12" height="8" rx="3" fill="#1f2937"/>
+        </svg>
+      </div>
+      <div style="background:rgba(3,8,28,.90);border:1.5px solid rgba(0,229,255,.38);border-radius:14px;padding:8px 12px;font-family:'Fredoka One',cursive;color:#00e5ff;font-size:clamp(11px,3vw,13px);max-width:min(220px,55vw);line-height:1.45;backdrop-filter:blur(10px);">
+        Olá! Sou o VanBerto's<br>Vamos testar o teu<br>conhecimento digital!
+      </div>
+    </div>
+    <p>Segurança online, vírus, palavras-passe,<br>dispositivos, redes e muito mais!<br>Tens ❤️❤️❤️ <b>3 vidas</b> — responde depressa!</p>
+    <div class="diff-row">
+      <button class="dbtn on" id="d1" onclick="setDiff(1)">😊 Fácil<br><small>20s por pergunta</small></button>
+      <button class="dbtn" id="d2" onclick="setDiff(2)">⚡ Normal<br><small>14s por pergunta</small></button>
+      <button class="dbtn" id="d3" onclick="setDiff(3)">🔥 Difícil<br><small>8s por pergunta</small></button>
+    </div>
+    <button class="bplay" onclick="startGame()">🎮 Jogar!</button>
+    <p class="credit">Professora: Vanda Várzea</p>
+  </div>
+</div>
+
+<!-- MODAL FIM -->
+<div class="movl" id="endMod" style="display:none;">
+  <div class="mbg"></div>
+  <div class="mcard">
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px;">
+      <div id="endVbBot" style="width:clamp(38px,9vw,54px);flex-shrink:0;filter:drop-shadow(0 3px 10px rgba(0,229,255,.4));animation:vbf 3s ease-in-out infinite;">
+        <svg viewBox="0 0 80 90" xmlns="http://www.w3.org/2000/svg">
+          <defs><linearGradient id="vbgE" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="100%" stop-color="#b3e8fc"/></linearGradient><linearGradient id="vvgE" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#00b8d9"/></linearGradient></defs>
+          <circle cx="40" cy="42" r="34" fill="rgba(0,229,255,.10)"/>
+          <rect x="18" y="32" width="44" height="30" rx="13" fill="url(#vbgE)"/>
+          <circle cx="40" cy="48" r="7" fill="#78909c"/>
+          <rect x="22" y="10" width="36" height="26" rx="13" fill="url(#vbgE)"/>
+          <rect x="26" y="15" width="28" height="16" rx="8" fill="url(#vvgE)"/>
+          <rect x="26" y="15" width="28" height="16" rx="8" fill="#e0f7ff" opacity=".9" style="transform-origin:40px 23px;animation:vbBlink 5s ease-in-out infinite;"/>
+          <circle cx="33" cy="23" r="2.5" fill="#0f172a"/><circle cx="47" cy="23" r="2.5" fill="#0f172a"/>
+          <line x1="40" y1="10" x2="40" y2="4" stroke="#00e5ff" stroke-width="2"/><circle cx="40" cy="3" r="2.5" fill="#00e5ff"/>
+          <rect x="11" y="35" width="7" height="20" rx="3.5" fill="#cfd8dc"/>
+          <rect x="62" y="35" width="7" height="20" rx="3.5" fill="#cfd8dc" style="transform-origin:65.5px 35px;animation:waveVB 1.5s ease-in-out infinite;"/>
+          <rect x="22" y="60" width="12" height="8" rx="3" fill="#1f2937"/><rect x="46" y="60" width="12" height="8" rx="3" fill="#1f2937"/>
+        </svg>
+      </div>
+      <div id="endVbMsg" style="background:rgba(3,8,28,.90);border:1.5px solid rgba(0,229,255,.38);border-radius:14px;padding:8px 12px;font-family:'Fredoka One',cursive;color:#00e5ff;font-size:clamp(11px,3vw,13px);max-width:min(200px,50vw);line-height:1.45;backdrop-filter:blur(10px);">Boa tentativa!</div>
+    </div>
+    <h2 id="endTitle">Fantástico!</h2>
+    <div id="endEmoji" style="font-size:clamp(34px,9vw,52px);margin:4px 0;">🏆</div>
+    <div class="mscore" id="endScore">0</div>
+    <div id="endStats">
+      <div class="endStat"><div class="es-val" id="esPct">0%</div><div class="es-lbl">Precisão</div></div>
+      <div class="endStat"><div class="es-val" id="esStreak">—</div><div class="es-lbl">Streak</div></div>
+      <div class="endStat"><div class="es-val" id="esTime">0:00</div><div class="es-lbl">Tempo</div></div>
+    </div>
+    <p id="endTxt" style="margin-top:4px;"></p>
+    <div id="wrongSection" style="display:none;">
+      <div id="wrongTitle">❌ Para rever:</div>
+      <div id="wrongList"></div>
+    </div>
+    <button class="bplay" onclick="startGame()">🔄 Jogar outra vez</button>
+    <br><button class="bsec" onclick="showStart()">🏠 Início</button>
+    <p class="credit">Professora: Vanda Várzea</p>
+  </div>
+</div>
+
+<script>
+// ─── SONS 8-BIT ─────────────────────────────────────────────────────────────
+let _ac=null;
+function getAC(){if(!_ac)_ac=new(window.AudioContext||window.webkitAudioContext)();return _ac;}
+function playTone(freq,dur,type,vol){
+  if(!sndOn)return;
+  try{const ac=getAC();if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type||'square';o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.12,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+function sndCorrect(){playTone(523,.1,'square',.10);setTimeout(()=>playTone(659,.1,'square',.10),80);setTimeout(()=>playTone(784,.18,'square',.12),160);}
+function sndWrong(){playTone(220,.15,'sawtooth',.10);setTimeout(()=>playTone(180,.25,'sawtooth',.10),120);}
+function sndTimeout(){playTone(440,.1,'triangle',.08);setTimeout(()=>playTone(370,.1,'triangle',.08),100);setTimeout(()=>playTone(311,.2,'triangle',.08),200);}
+function sndStreak(){playTone(659,.08,'square',.08);setTimeout(()=>playTone(784,.08,'square',.08),60);setTimeout(()=>playTone(988,.08,'square',.10),120);setTimeout(()=>playTone(1175,.15,'square',.12),180);}
+function sndGameOver(){[392,330,262,220].forEach((f,i)=>setTimeout(()=>playTone(f,.2,'triangle',.10),i*180));}
+function sndVictory(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,.12,'square',.10),i*100));setTimeout(()=>[1047,1175,1319,1568].forEach((f,i)=>setTimeout(()=>playTone(f,.2,'square',.12),i*80)),500);}
+
+// ─── CONFETTI ────────────────────────────────────────────────────────────────
+const confCanvas=document.getElementById('confettiCanvas');
+const confCtx=confCanvas.getContext('2d');
+let confParts=[],confAnim=null;
+function resizeConf(){confCanvas.width=window.innerWidth;confCanvas.height=window.innerHeight;}
+window.addEventListener('resize',resizeConf);resizeConf();
+function launchConfetti(count,dur){
+  const colors=['#00e5ff','#00acc1','#FFD600','#00e676','#ff5252','#7c3aed','#38bdf8','#ff6b9d'];
+  for(let i=0;i<(count||60);i++)confParts.push({x:Math.random()*confCanvas.width,y:-20-Math.random()*confCanvas.height*.3,w:4+Math.random()*6,h:3+Math.random()*5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,rot:Math.random()*360,rv:(Math.random()-.5)*8,color:colors[Math.floor(Math.random()*colors.length)],life:1,decay:.003+Math.random()*.004});
+  if(!confAnim)animConf();
+  if(dur)setTimeout(()=>confParts=[],dur);
+}
+function animConf(){
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confParts=confParts.filter(p=>p.life>0&&p.y<confCanvas.height+20);
+  confParts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.rot+=p.rv;p.life-=p.decay;confCtx.save();confCtx.translate(p.x,p.y);confCtx.rotate(p.rot*Math.PI/180);confCtx.globalAlpha=p.life;confCtx.fillStyle=p.color;confCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);confCtx.restore();});
+  if(confParts.length>0)confAnim=requestAnimationFrame(animConf);
+  else{confAnim=null;confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);}
+}
+
+// ─── FLOATING SCORE ──────────────────────────────────────────────────────────
+function spawnFloatScore(pts,isBonus){
+  const ga=document.getElementById('gameArea');
+  const el=document.createElement('div');
+  el.className='float-score';
+  el.textContent=(pts>0?'+':'')+pts+(isBonus?' 🔥':'');
+  el.style.color=isBonus?'#FF8C00':'#00e5ff';
+  el.style.left=(25+Math.random()*50)+'%';
+  el.style.top='35%';
+  ga.appendChild(el);
+  setTimeout(()=>el.remove(),900);
+}
+
+// ─── PERGUNTAS ───────────────────────────────────────────────────────────────
+const ALL_QUESTIONS=[
+  // ═══════════════════════════════════════════════
+  // FÁCIL (diff:1) — conceitos básicos e comportamentos seguros
+  // ═══════════════════════════════════════════════
+
+  // 🔒 Segurança Online — Fácil
+  {diff:1,cat:'🔒 Segurança Online',emoji:'🔑',q:'O que é uma palavra-passe segura?',opts:['O teu nome próprio','1234','Mistura de letras, números e símbolos','A tua data de nascimento'],a:2},
+  {diff:1,cat:'🔒 Segurança Online',emoji:'📧',q:'Recebes um correio eletrónico estranho a pedir a tua senha. O que fazes?',opts:['Respondes com a senha','Ignoras ou apagas','Partilhas com amigos','Clicas em todos os links'],a:1},
+  {diff:1,cat:'🔒 Segurança Online',emoji:'🛡️',q:'Para que serve um antivírus?',opts:['É uma vacina para pessoas','Protege o computador de programas maliciosos','É um jogo de computador','É uma rede social'],a:1},
+  {diff:1,cat:'🔒 Segurança Online',emoji:'📸',q:'Antes de partilhares uma foto tua na Internet, o que deves fazer?',opts:['Partilhar sempre, quanto mais melhor!','Pensar bem: uma vez na Internet, fica lá para sempre','Enviar para toda a gente sem pensar','Publicar em todas as redes sociais'],a:1},
+  {diff:1,cat:'🔒 Segurança Online',emoji:'😨',q:'Encontraste conteúdo perturbador na Internet. O que fazes?',opts:['Partilhas com amigos','Guardas para ver mais tarde','Contas a um adulto de confiança e denuncias','Ignoras completamente'],a:2},
+
+  // 🦠 Vírus e Ameaças — Fácil
+  {diff:1,cat:'🦠 Vírus e Ameaças',emoji:'🦠',q:'O que é um vírus informático?',opts:['Um programa que acelera o computador','Um programa malicioso que se copia e causa danos','Um tipo de ficheiro de texto','Uma ferramenta de edição de imagens'],a:1},
+  {diff:1,cat:'🦠 Vírus e Ameaças',emoji:'📨',q:'O que é o correio não solicitado (spam)?',opts:['Uma marca de comida enlatada','Mensagens indesejadas enviadas em grande quantidade','Um tipo de vírus','Uma rede social'],a:1},
+  {diff:1,cat:'🦠 Vírus e Ameaças',emoji:'🩺',q:'O teu computador tem um vírus. O que deves fazer?',opts:['Continuar a usá-lo normalmente','Executar o antivírus e pedir ajuda a um adulto','Desligar o Wi-Fi e ignorar','Formatar imediatamente sem avisar ninguém'],a:1},
+
+  // 💻 Dispositivos — Fácil
+  {diff:1,cat:'💻 Dispositivos & Hardware',emoji:'🖱️',q:'O que é um periférico?',opts:['O sistema operativo','Dispositivo externo ligado ao computador, como rato ou teclado','A placa gráfica','Um tipo de programa'],a:1},
+  {diff:1,cat:'💻 Dispositivos & Hardware',emoji:'🖊️',q:'O que é uma pen USB?',opts:['Um tipo de rato sem fios','Dispositivo portátil para guardar e transportar ficheiros','Um cabo de Internet','Um tipo de impressora portátil'],a:1},
+  {diff:1,cat:'💻 Dispositivos & Hardware',emoji:'🎧',q:'Para que serve o Bluetooth?',opts:['É uma cor especial de ecrã','Liga dispositivos sem fios a curta distância','É um tipo de vírus','É o nome de um navegador web'],a:1},
+
+  // 🌐 Internet & Redes — Fácil
+  {diff:1,cat:'🌐 Internet & Redes',emoji:'🌍',q:'O que é a Internet?',opts:['Um único computador muito poderoso','Uma rede mundial que liga computadores entre si','Um programa de televisão','Um tipo de cabo elétrico'],a:1},
+  {diff:1,cat:'🌐 Internet & Redes',emoji:'📶',q:'O que é o Wi-Fi?',opts:['Uma rede com fios muito rápidos','Uma ligação à Internet sem fios','Um tipo de antena de televisão','Uma marca de encaminhador'],a:1},
+  {diff:1,cat:'🌐 Internet & Redes',emoji:'✉️',q:'O que é o correio eletrónico?',opts:['Uma carta enviada pelo correio normal','Sistema digital para enviar e receber mensagens pela Internet','Um tipo de rede social','Um programa de edição de texto'],a:1},
+
+  // 📱 Redes Sociais — Fácil
+  {diff:1,cat:'📱 Redes Sociais & Cidadania',emoji:'😢',q:'O que é o ciberbullying?',opts:['Um jogo de computador','Intimidar ou magoar alguém através de meios digitais','Um tipo de vírus','Uma rede social para crianças'],a:1},
+  {diff:1,cat:'📱 Redes Sociais & Cidadania',emoji:'🆘',q:'Alguém na Internet faz-te sentir desconfortável. O que fazes?',opts:['Continuas a conversa','Bloqueias, denuncias e contas a um adulto de confiança','Respondes de forma agressiva','Partilhas a conversa com todos'],a:1},
+  {diff:1,cat:'📱 Redes Sociais & Cidadania',emoji:'🏠',q:'Que informações NUNCA deves partilhar na Internet com desconhecidos?',opts:['O teu nome próprio','Morada, escola, número de telefone e rotinas diárias','A tua cor favorita','Os jogos de que gostas'],a:1},
+
+  // 🖥️ Software — Fácil
+  {diff:1,cat:'🖥️ Software & Sistemas',emoji:'🪟',q:'O que é um sistema operativo?',opts:['Um tipo de jogo','Programa que gere o equipamento e permite executar outros programas','Uma marca de impressora','Um tipo de câmara web'],a:1},
+  {diff:1,cat:'🖥️ Software & Sistemas',emoji:'💿',q:'Qual destes é um sistema operativo?',opts:['Microsoft Word','Google Chrome','Windows 11','Adobe Photoshop'],a:2},
+  {diff:1,cat:'🖥️ Software & Sistemas',emoji:'🌐',q:'O que é um navegador web?',opts:['Um programa de antivírus','Programa que usas para visitar páginas na Internet','Um tipo de sistema operativo','Um programa de música'],a:1},
+
+  // 🔢 TIC Geral — Fácil
+  {diff:1,cat:'🔢 TIC Geral',emoji:'💻',q:'O que significa a sigla TIC?',opts:['Tecnologias de Informação e Comunicação','Teclado, Internet e Computador','Técnica de Imagem e Cor','Transmissão Internacional de Código'],a:0},
+  {diff:1,cat:'🔢 TIC Geral',emoji:'👨‍💻',q:'O que é a programação?',opts:['Ver televisão por uma ordem específica','Escrever instruções que o computador consegue executar','Ligar periféricos ao computador','Organizar ficheiros em pastas'],a:1},
+
+  // ═══════════════════════════════════════════════
+  // NORMAL (diff:2) — conceitos intermédios
+  // ═══════════════════════════════════════════════
+
+  // 🔒 Segurança Online — Normal
+  {diff:2,cat:'🔒 Segurança Online',emoji:'🗓️',q:'De quanto em quanto tempo deves mudar as tuas palavras-passe?',opts:['Nunca','Só se as esqueceres','Regularmente, pelo menos uma vez por ano','Só quando o computador avaria'],a:2},
+  {diff:2,cat:'🔒 Segurança Online',emoji:'🔒',q:'O que significa HTTPS no início de um endereço web?',opts:['A página é muito rápida','A ligação é segura e cifrada','A página tem publicidade','É um ficheiro para descarregar'],a:1},
+  {diff:2,cat:'🔒 Segurança Online',emoji:'🎣',q:'O que é o phishing?',opts:['Um jogo na Internet','Pesca desportiva','Esquema para roubar os teus dados com mensagens falsas','Um tipo de vírus'],a:2},
+  {diff:2,cat:'🔒 Segurança Online',emoji:'⚠️',q:'Podes usar a mesma palavra-passe em todos os sites?',opts:['Sim, é mais fácil','Não, se descobrirem uma descobrem todas','Sim, se for muito longa','Tanto faz'],a:1},
+  {diff:2,cat:'🔒 Segurança Online',emoji:'📲',q:'O que é a verificação em dois passos?',opts:['Entrar com dois utilizadores','Confirmar quem és com um segundo passo além da senha','Ter dois computadores','Usar duas palavras-passe iguais'],a:1},
+  {diff:2,cat:'🔒 Segurança Online',emoji:'☕',q:'Qual é a boa prática ao usar uma rede Wi-Fi pública?',opts:['Fazer compras na Internet normalmente','Evitar aceder a dados pessoais ou bancários','Desligar o antivírus','Ligar a qualquer rede disponível'],a:1},
+
+  // 🦠 Vírus e Ameaças — Normal
+  {diff:2,cat:'🦠 Vírus e Ameaças',emoji:'🔐',q:'O que é o ransomware?',opts:['Um jogo de aventura','Programa malicioso que bloqueia os teus ficheiros e pede dinheiro','Um programa de música','Um tipo de rede social'],a:1},
+  {diff:2,cat:'🦠 Vírus e Ameaças',emoji:'💣',q:'O que é um programa malicioso (malware)?',opts:['Uma marca de computadores','Qualquer programa feito para causar danos no computador','Um navegador de Internet','Um tipo de impressora'],a:1},
+  {diff:2,cat:'🦠 Vírus e Ameaças',emoji:'🐴',q:'O que é um cavalo de Troia?',opts:['Um jogo de estratégia','Programa malicioso disfarçado de programa legítimo','Um cavalo com tecnologia','Um tipo de barreira de segurança'],a:1},
+  {diff:2,cat:'🦠 Vírus e Ameaças',emoji:'📎',q:'Como se propaga normalmente um vírus informático?',opts:['Através do ar, como uma gripe','Por ficheiros infetados, correios eletrónicos ou pens USB','Apenas por Bluetooth','Só em computadores antigos'],a:1},
+
+  // 💻 Dispositivos — Normal
+  {diff:2,cat:'💻 Dispositivos & Hardware',emoji:'⚙️',q:'O que significa a sigla CPU?',opts:['Caixa de Proteção Universal','Unidade Central de Processamento','Conector de Porta USB','Câmara de Produção de Dados'],a:1},
+  {diff:2,cat:'💻 Dispositivos & Hardware',emoji:'💾',q:'Para que serve a memória RAM?',opts:['Guardar ficheiros para sempre','Guardar temporariamente o que o computador está a usar','É o processador principal','É o disco rígido'],a:1},
+  {diff:2,cat:'💻 Dispositivos & Hardware',emoji:'🗄️',q:'Para que serve o disco rígido?',opts:['Ligar à Internet','Processar informação','Guardar dados de forma permanente','Mostrar imagens no ecrã'],a:2},
+  {diff:2,cat:'💻 Dispositivos & Hardware',emoji:'🖥️',q:'O que é a resolução de um monitor?',opts:['O tamanho físico do ecrã','A quantidade de píxeis que o ecrã consegue mostrar','A velocidade de atualização','O brilho máximo'],a:1},
+
+  // 🌐 Internet & Redes — Normal
+  {diff:2,cat:'🌐 Internet & Redes',emoji:'🔢',q:'O que é um endereço IP?',opts:['Um tipo de jogo na Internet','O número que identifica um dispositivo numa rede','O nome de um ficheiro na Internet','Uma senha de rede'],a:1},
+  {diff:2,cat:'🌐 Internet & Redes',emoji:'📡',q:'O que faz um encaminhador (router) de rede?',opts:['Mostra imagens no ecrã','Distribui a ligação à Internet pelos dispositivos de casa','Guarda os teus ficheiros','Imprime documentos'],a:1},
+  {diff:2,cat:'🌐 Internet & Redes',emoji:'🔗',q:'O que é um URL?',opts:['O nome de utilizador de uma rede local','O endereço de uma página na Internet','Uma unidade de memória','Um tipo de vírus'],a:1},
+  {diff:2,cat:'🌐 Internet & Redes',emoji:'🖧',q:'O que é um servidor?',opts:['Um técnico de informática','Computador que fornece serviços e dados a outros na rede','Um tipo de cabo de rede','O ecrã do computador'],a:1},
+
+  // 📱 Redes Sociais — Normal
+  {diff:2,cat:'📱 Redes Sociais & Cidadania',emoji:'👣',q:'O que é a pegada digital?',opts:['A impressão digital no ecrã','O registo de tudo o que fazes e deixas na Internet','A velocidade da Internet','O tamanho dos ficheiros'],a:1},
+  {diff:2,cat:'📱 Redes Sociais & Cidadania',emoji:'📰',q:'O que é a desinformação na Internet?',opts:['Informação correta e verificada','Informação falsa ou enganosa partilhada na Internet','Uma notícia muito antiga','Um tipo de publicidade'],a:1},
+  {diff:2,cat:'📱 Redes Sociais & Cidadania',emoji:'🔎',q:'Antes de partilhares uma notícia nas redes sociais, o que deves fazer?',opts:['Partilhar imediatamente','Verificar se a fonte é de confiança e se a notícia é verdadeira','Partilhar só se tiver muitos gostos','Ignorar sempre as notícias'],a:1},
+
+  // 🖥️ Software — Normal
+  {diff:2,cat:'🖥️ Software & Sistemas',emoji:'🔧',q:'Para que serve uma atualização de programa?',opts:['Para apagar todos os programas','Para corrigir erros e melhorar a segurança','Para comprar um computador novo','Para desligar e ligar o computador'],a:1},
+  {diff:2,cat:'🖥️ Software & Sistemas',emoji:'💾',q:'O que é uma cópia de segurança (backup)?',opts:['Uma segunda cópia dos teus ficheiros para não os perderes','Um tipo de vírus','O processo de ligar o computador','Uma atualização do sistema'],a:0},
+  {diff:2,cat:'🖥️ Software & Sistemas',emoji:'☁️',q:'O que é a computação em nuvem (cloud)?',opts:['Guardar e aceder aos teus ficheiros em servidores na Internet','Um tipo de impressora','O monitor do computador','Uma rede local sem fios'],a:0},
+
+  // 🔢 TIC Geral — Normal
+  {diff:2,cat:'🔢 TIC Geral',emoji:'🧮',q:'Quantos bits tem um byte?',opts:['4','8','16','32'],a:1},
+  {diff:2,cat:'🔢 TIC Geral',emoji:'📦',q:'Ordena as unidades do menor para o maior:',opts:['GB, MB, KB, TB','KB, MB, GB, TB','TB, GB, MB, KB','MB, KB, GB, TB'],a:1},
+  {diff:2,cat:'🔢 TIC Geral',emoji:'🕸️',q:'Quem inventou a World Wide Web?',opts:['Bill Gates','Tim Berners-Lee','Steve Jobs','Mark Zuckerberg'],a:1},
+
+  // ═══════════════════════════════════════════════
+  // DIFÍCIL (diff:3) — conceitos avançados e técnicos
+  // ═══════════════════════════════════════════════
+
+  // 🔒 Segurança Online — Difícil
+  {diff:3,cat:'🔒 Segurança Online',emoji:'🕵️',q:'Qual destes sinais indica que um site pode ser falso?',opts:['Tem HTTPS no endereço','Tem erros de escrita e aspeto estranho','Tem muitas imagens bonitas','Funciona em qualquer dispositivo'],a:1},
+  {diff:3,cat:'🔒 Segurança Online',emoji:'📲',q:'O que é a autenticação de dois fatores (2FA)?',opts:['Entrar com dois utilizadores diferentes','Confirmar a identidade com um segundo fator além da senha','Ter duas palavras-passe iguais','Usar dois computadores em simultâneo'],a:1},
+  {diff:3,cat:'🔒 Segurança Online',emoji:'🔒',q:'O que significa o cadeado na barra de endereços do browser?',opts:['O site é popular','A ligação usa cifra SSL/TLS e é segura','O site é gratuito','O site tem muitos utilizadores'],a:1},
+  {diff:3,cat:'🔒 Segurança Online',emoji:'🎣',q:'Qual das seguintes é uma técnica de engenharia social?',opts:['Instalar um antivírus','Phishing por correio eletrónico falso','Fazer uma cópia de segurança','Atualizar o sistema operativo'],a:1},
+
+  // 🦠 Vírus e Ameaças — Difícil
+  {diff:3,cat:'🦠 Vírus e Ameaças',emoji:'👁️',q:'O que é um spyware?',opts:['Programa que recolhe as tuas informações sem autorização','Um programa para fazer chamadas','Um tipo de jogo na Internet','Uma ferramenta para editar vídeos'],a:0},
+  {diff:3,cat:'🦠 Vírus e Ameaças',emoji:'🧱',q:'O que é uma firewall?',opts:['Um tipo de vírus','Barreira que controla o tráfego de rede e bloqueia acessos não autorizados','Um programa de edição de imagem','Um tipo de memória RAM'],a:1},
+  {diff:3,cat:'🦠 Vírus e Ameaças',emoji:'💣',q:'Qual é a diferença entre vírus e worm?',opts:['São exatamente iguais','O vírus precisa de um ficheiro para se propagar; o worm propaga-se sozinho pela rede','O worm é mais lento','O vírus só afeta telemóveis'],a:1},
+  {diff:3,cat:'🦠 Vírus e Ameaças',emoji:'💰',q:'Um ransomware cifrou os teus ficheiros e pede dinheiro. O que NÃO deves fazer?',opts:['Desligar o computador da rede','Pagar o resgate imediatamente','Contactar as autoridades','Restaurar a partir de uma cópia de segurança'],a:1},
+
+  // 💻 Dispositivos — Difícil
+  {diff:3,cat:'💻 Dispositivos & Hardware',emoji:'⚡',q:'Qual é a principal vantagem de um disco SSD face a um disco rígido normal?',opts:['É mais lento e mais barato','É mais rápido e não tem partes móveis','É igual mas mais colorido','É um tipo de memória RAM'],a:1},
+  {diff:3,cat:'💻 Dispositivos & Hardware',emoji:'🔲',q:'Qual é a função da GPU num computador?',opts:['Gerir a memória RAM','Processar cálculos gráficos e imagens','Controlar a ligação à Internet','Armazenar o sistema operativo'],a:1},
+  {diff:3,cat:'💻 Dispositivos & Hardware',emoji:'🔋',q:'O que é a BIOS num computador?',opts:['Um tipo de sistema operativo','Firmware que inicializa o hardware quando o computador arranca','Um programa de segurança','Um tipo de disco rígido'],a:1},
+
+  // 🌐 Internet & Redes — Difícil
+  {diff:3,cat:'🌐 Internet & Redes',emoji:'🕸️',q:'Qual é a diferença entre a Internet e a World Wide Web?',opts:['São exatamente a mesma coisa','A Internet é a infraestrutura; a WWW é um serviço que funciona nela','A WWW é mais rápida','A Internet só existe nos EUA'],a:1},
+  {diff:3,cat:'🌐 Internet & Redes',emoji:'🧱',q:'O que é uma VPN?',opts:['Um tipo de vírus','Uma rede privada virtual que cifra a ligação à Internet','Um programa antivírus','Um tipo de router'],a:1},
+  {diff:3,cat:'🌐 Internet & Redes',emoji:'🔢',q:'Qual é a principal diferença entre IPv4 e IPv6?',opts:['IPv6 é mais lento','IPv6 suporta muito mais endereços do que IPv4','São idênticos','IPv4 é mais recente'],a:1},
+  {diff:3,cat:'🌐 Internet & Redes',emoji:'📡',q:'O que é o protocolo DNS?',opts:['Um tipo de vírus de rede','Sistema que traduz nomes de domínio em endereços IP','Um tipo de firewall','Um protocolo de cifra'],a:1},
+
+  // 📱 Redes Sociais — Difícil
+  {diff:3,cat:'📱 Redes Sociais & Cidadania',emoji:'⚖️',q:'O que é o RGPD?',opts:['Uma rede social europeia','Lei europeia que protege os dados pessoais dos cidadãos','Um tipo de vírus','Uma marca de computadores'],a:1},
+  {diff:3,cat:'📱 Redes Sociais & Cidadania',emoji:'🔏',q:'Ao abrires uma app nova, pede acesso à câmara, microfone e contactos. O que deves fazer?',opts:['Aceitar tudo para funcionar melhor','Recusar tudo e desinstalar','Conceder apenas as permissões necessárias para a função da app','Ignorar e usar normalmente'],a:2},
+
+  // 🖥️ Software — Difícil
+  {diff:3,cat:'🖥️ Software & Sistemas',emoji:'📷',q:'O que é um código QR?',opts:['Qualquer Resposta','Um código de barras quadrado lido pela câmara para abrir links ou info','Questão Rápida','Um tipo de palavra-passe'],a:1},
+  {diff:3,cat:'🖥️ Software & Sistemas',emoji:'🤖',q:'O que é a Inteligência Artificial?',opts:['Um robô físico que pensa','Sistemas informáticos que imitam capacidades da inteligência humana','Um tipo de vírus muito avançado','O processador mais rápido do mundo'],a:1},
+  {diff:3,cat:'🖥️ Software & Sistemas',emoji:'🔐',q:'O que é a cifra de dados (encriptação)?',opts:['Apagar ficheiros permanentemente','Transformar dados em código ilegível para proteger a informação','Comprimir ficheiros para ocupar menos espaço','Fazer uma cópia de segurança'],a:1},
+
+  // 🔢 TIC Geral — Difícil
+  {diff:3,cat:'🔢 TIC Geral',emoji:'0️⃣',q:'O que é o código binário?',opts:['Uma linguagem de programação avançada','Sistema de numeração que usa apenas os dígitos 0 e 1','O código de barras dos produtos','Uma senha secreta'],a:1},
+  {diff:3,cat:'🔢 TIC Geral',emoji:'🗃️',q:'O que é uma base de dados relacional?',opts:['Uma lista de contactos','Sistema que organiza dados em tabelas relacionadas entre si','A memória RAM do servidor','Um tipo de rede social'],a:1},
+  {diff:3,cat:'🔢 TIC Geral',emoji:'🧑‍💻',q:'Quem é considerado o pai da computação moderna?',opts:['Bill Gates','Steve Jobs','Alan Turing','Tim Berners-Lee'],a:2},
+]
+
+// ─── ESTADO ──────────────────────────────────────────────────────────────────
+let score=0,lives=3,diff=1,sndOn=true;
+let queue=[],qIdx=0,current=null,locked=false;
+let streak=0,wrongLog=[];
+let timerInterval=null,timerLeft=20;
+let gameStartTime=0,bestStreak=0;
+const CIRC=2*Math.PI*18;
+
+function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function setDiff(d){diff=d;[1,2,3].forEach(i=>document.getElementById('d'+i).classList.toggle('on',i===d));}
+function timerSecs(){return diff===1?20:diff===2?14:8;}
+
+// ─── TIMER ───────────────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerInterval);
+  timerLeft=timerSecs();
+  const wrap=document.getElementById('timerWrap'),arc=document.getElementById('timerArc'),txt=document.getElementById('timerTxt');
+  wrap.classList.remove('urgent');arc.style.strokeDashoffset='0';txt.textContent=timerLeft;
+  const total=timerLeft;
+  timerInterval=setInterval(()=>{
+    timerLeft--;
+    arc.style.strokeDashoffset=(CIRC*(1-timerLeft/total)).toFixed(2);
+    txt.textContent=timerLeft;
+    if(timerLeft<=Math.max(3,Math.floor(total*.25)))wrap.classList.add('urgent');
+    if(timerLeft<=0){
+      clearInterval(timerInterval);
+      if(!locked){
+        locked=true;
+        const losingLife=lives;lives--;updateHUD();
+        const hEl=document.getElementById('h'+losingLife);
+        if(hEl){hEl.classList.remove('lost');hEl.classList.add('breaking');setTimeout(()=>{hEl.classList.remove('breaking');hEl.classList.add('lost');},600);}
+        updateStreak(false);
+        wrongLog.push({q:current.q,chosen:'⏱️ Tempo!',correct:current.opts[current.a]});
+        highlightAnswer(-1);showFbk('⏱️ Tempo!',false);sndTimeout();
+        const qc=document.getElementById('qCard');qc.classList.remove('shake');void qc.offsetWidth;qc.classList.add('shake');setTimeout(()=>qc.classList.remove('shake'),450);
+        vbShake();vbSay('⏱️ Tempo!<br>Era <span style="color:#FFD600">'+current.opts[current.a]+'</span>');speak('Tempo esgotado');
+        if(lives<=0)setTimeout(endGame,2000);else setTimeout(()=>{qIdx++;nextQ();},2000);
+      }
+    }
+  },1000);
+}
+function stopTimer(){clearInterval(timerInterval);}
+
+// ─── STREAK ──────────────────────────────────────────────────────────────────
+function updateStreak(ok){
+  if(ok){
+    streak++;if(streak>bestStreak)bestStreak=streak;
+    if(streak>=2){
+      const b=document.getElementById('streakBadge');
+      document.getElementById('streakNum').textContent=streak;
+      b.style.display='flex';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+      if(streak===3){const bonus=5;score+=bonus;spawnFloatScore(bonus,true);showFbk('🔥 x3 +5pts!',true);sndStreak();updateHUD();}
+      else if(streak===5){const bonus=10;score+=bonus;spawnFloatScore(bonus,true);showFbk('🔥 x5 +10pts!',true);sndStreak();launchConfetti(35,1200);updateHUD();}
+      else if(streak>=7&&streak%3===1){const bonus=15;score+=bonus;spawnFloatScore(bonus,true);showFbk('🔥 x'+streak+' +15pts!',true);sndStreak();launchConfetti(50,1500);updateHUD();}
+    }
+  } else {streak=0;document.getElementById('streakBadge').style.display='none';}
+}
+
+// ─── JOGO ────────────────────────────────────────────────────────────────────
+function startGame(){
+  document.getElementById('startMod').style.display='none';
+  document.getElementById('endMod').style.display='none';
+  document.getElementById('gameArea').style.display='flex';
+  score=0;lives=3;locked=false;streak=0;wrongLog=[];
+  gameStartTime=Date.now();bestStreak=0;
+  document.getElementById('streakBadge').style.display='none';
+  updateHUD();
+  queue=shuffle(ALL_QUESTIONS.filter(q=>q.diff===diff)).slice(0,20);
+  qIdx=0;nextQ();
+}
+
+function nextQ(){
+  if(qIdx>=queue.length){endGame();return;}
+  current=queue[qIdx];locked=false;
+  document.getElementById('qCat').textContent=current.cat;
+  document.getElementById('qText').textContent=current.q;
+  document.getElementById('qEmoji').textContent=current.emoji;
+  document.getElementById('progTxt').textContent=(qIdx+1)+'/'+queue.length;
+  document.getElementById('progBar').style.width=((qIdx/queue.length)*100)+'%';
+  const qc=document.getElementById('qCard');
+  qc.classList.remove('new-q','correct-glow','correct-pop','shake');void qc.offsetWidth;qc.classList.add('new-q');
+  const idxMap=shuffle([0,1,2,3]);const correctOpt=current.opts[current.a];
+  idxMap.forEach((origIdx,pos)=>{document.getElementById('opt'+pos+'t').textContent=current.opts[origIdx];if(current.opts[origIdx]===correctOpt)window._correctBtn=pos;});
+  [0,1,2,3].forEach(i=>{const b=document.getElementById('opt'+i);b.className='opt-btn';b.disabled=false;b.style.animationDelay=(0.04+i*.05)+'s';});
+  speak(current.q);vbSay('💡 '+current.cat+'<br>Qual é a resposta?');startTimer();
+}
+
+function checkAnswer(btn){
+  if(locked)return;locked=true;stopTimer();
+  const ok=btn===window._correctBtn;
+  highlightAnswer(btn);
+  if(ok){
+    const pts=diff===1?5:diff===2?10:15;
+    score+=pts;spawnFloatScore(pts,false);
+    updateStreak(true);showFbk('✅',true);sndCorrect();
+    const qc=document.getElementById('qCard');
+    qc.classList.remove('correct-glow','correct-pop');void qc.offsetWidth;
+    qc.classList.add('correct-glow','correct-pop');
+    setTimeout(()=>qc.classList.remove('correct-pop'),500);
+    launchConfetti(25,1400);vbDance();
+    vbSay('✅ Correto!<br><b style="color:#00e5ff">'+current.opts[current.a]+'</b>');
+    speak('Muito bem!');updateHUD();
+    setTimeout(()=>{qIdx++;nextQ();},1800);
+  } else {
+    const losingLife=lives;lives--;updateHUD();
+    const hEl=document.getElementById('h'+losingLife);
+    if(hEl){hEl.classList.remove('lost');hEl.classList.add('breaking');setTimeout(()=>{hEl.classList.remove('breaking');hEl.classList.add('lost');},600);}
+    updateStreak(false);
+    const chosen=document.getElementById('opt'+btn+'t').textContent;
+    wrongLog.push({q:current.q,chosen,correct:current.opts[current.a]});
+    showFbk('❌',false);sndWrong();
+    const qc=document.getElementById('qCard');qc.classList.remove('shake');void qc.offsetWidth;qc.classList.add('shake');setTimeout(()=>qc.classList.remove('shake'),450);
+    vbShake();vbSay('❌ Errado!<br>Era <b style="color:#FFD600">'+current.opts[current.a]+'</b>');speak('Errado!');
+    if(lives<=0)setTimeout(endGame,2200);else setTimeout(()=>{qIdx++;nextQ();},2200);
+  }
+}
+
+function highlightAnswer(chosen){[0,1,2,3].forEach(i=>{const b=document.getElementById('opt'+i);b.disabled=true;if(i===window._correctBtn)b.classList.add('correct');else if(i===chosen)b.classList.add('wrong');});}
+
+function endGame(){
+  stopTimer();streak=0;document.getElementById('streakBadge').style.display='none';
+  document.getElementById('progBar').style.width='100%';
+  const total=queue.length,nWrong=wrongLog.length,nCorrect=total-nWrong;
+  const pct=Math.round((nCorrect/total)*100);
+  const elapsed=Math.floor((Date.now()-gameStartTime)/1000);
+  const mins=Math.floor(elapsed/60),secs=elapsed%60;
+  if(pct>=90){sndVictory();launchConfetti(120,3500);}
+  else if(pct>=50){sndCorrect();launchConfetti(45,2000);}
+  else sndGameOver();
+  document.getElementById('endScore').textContent=score+' pts';
+  document.getElementById('endTitle').textContent=pct>=90?'Perito Digital! 🏆':pct>=70?'Excelente! 🌟':pct>=50?'Muito bem! 👍':'Continua! 💪';
+  document.getElementById('endEmoji').textContent=pct>=90?'🏆':pct>=70?'🌟':pct>=50?'⭐':'🔄';
+  document.getElementById('endTxt').textContent='✅ '+nCorrect+' certas · ❌ '+nWrong+' erradas';
+  document.getElementById('esPct').textContent=pct+'%';
+  document.getElementById('esStreak').textContent=bestStreak>0?'🔥 '+bestStreak:'—';
+  document.getElementById('esTime').textContent=mins+':'+(secs<10?'0':'')+secs;
+  const ws=document.getElementById('wrongSection'),wl=document.getElementById('wrongList');
+  wl.innerHTML='';
+  if(wrongLog.length>0){
+    ws.style.display='block';
+    wrongLog.forEach(w=>{const d=document.createElement('div');d.className='wrong-item';d.innerHTML='<div class="wi-q">'+w.q+'</div><div class="wi-wrong">✗ '+w.chosen+'</div><div class="wi-right">✓ '+w.correct+'</div>';wl.appendChild(d);});
+  } else ws.style.display='none';
+  const endVb=document.getElementById('endVbBot'),endMsg=document.getElementById('endVbMsg');
+  if(pct>=90){endVb.style.animation='vbd .85s ease infinite';endMsg.innerHTML='Perito Digital! 🏆<br>Sabes tudo sobre<br>segurança online!';}
+  else if(pct>=70){endVb.style.animation='vbd .85s ease infinite';endMsg.innerHTML='Muito bem! 🌟<br>Pratica as<br>que erraste!';}
+  else if(pct>=50){endVb.style.animation='vbf 3s ease-in-out infinite';endMsg.innerHTML='Boa tentativa! 👍<br>Continua<br>a estudar!';}
+  else{endVb.style.animation='vbs .4s ease infinite';endMsg.innerHTML='Não desistas! 💪<br>Pratica mais<br>e melhoras!';}
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('endMod').style.display='flex';
+}
+
+function showStart(){stopTimer();document.getElementById('gameArea').style.display='none';document.getElementById('endMod').style.display='none';document.getElementById('startMod').style.display='flex';}
+function updateHUD(){document.getElementById('scoreTxt').textContent='⭐ '+score;[1,2,3].forEach(i=>{const h=document.getElementById('h'+i);if(h)h.className='heart'+(i>lives?' lost':'');});}
+
+// ─── FEEDBACK ────────────────────────────────────────────────────────────────
+let fbkT=null;
+function showFbk(txt,ok){const el=document.getElementById('fbk');el.textContent=txt;el.className=ok?'ok':'ng';el.style.display='block';el.style.animation='fbkIn .3s ease both';clearTimeout(fbkT);fbkT=setTimeout(()=>el.style.display='none',900);}
+
+// ─── VANBERTO ────────────────────────────────────────────────────────────────
+let vbT=null;
+function vbSay(msg){const el=document.getElementById('vbMsg');if(el)el.innerHTML=msg;clearTimeout(vbT);vbT=setTimeout(()=>{if(el)el.innerHTML='Responde<br>depressa! 🔒';},7000);}
+function vbDance(){const r=document.getElementById('vbBot');if(!r)return;r.style.animation='vbd .85s ease';setTimeout(()=>r.style.animation='vbf 3s ease-in-out infinite',900);}
+function vbShake(){const r=document.getElementById('vbBot');if(!r)return;r.style.animation='vbs .4s ease';setTimeout(()=>r.style.animation='vbf 3s ease-in-out infinite',450);}
+
+// ─── VOZ ─────────────────────────────────────────────────────────────────────
+function normalizeTTS(txt){
+  return txt
+    // Siglas letra a letra
+    // Siglas — soletradas com hífen para pausa natural
+    .replace(/\bHTTPS?\b/g,'á-i-tê-tê-pê-és')
+    .replace(/\bWWW\b/g,'duplo vê, duplo vê, duplo vê')
+    .replace(/\bURL\b/g,'U R L')
+    .replace(/\bIP\b/g,'I P')
+    .replace(/\bCPU\b/g,'C P U')
+    .replace(/\bRAM\b/g,'rã')
+    .replace(/\bHDD\b/g,'H D D')
+    .replace(/\bSSD\b/g,'S S D')
+    .replace(/\bUSB\b/g,'U S B')
+    .replace(/\bQR\b/g,'Q R')
+    .replace(/\b2FA\b/g,'dois fê á')
+    .replace(/\bRGPD\b/g,'R G P D')
+    .replace(/\bTIC\b/g,'T I C')
+    .replace(/\bIA\b/g,'I A')
+    // Unidades de armazenamento
+    .replace(/\bTB\b/g,'tera bites')
+    .replace(/\bGB\b/g,'giga bites')
+    .replace(/\bMB\b/g,'mega bites')
+    .replace(/\bKB\b/g,'quilo bites')
+    .replace(/\bTerabytes?\b/gi,'tera bites')
+    .replace(/\bGigabytes?\b/gi,'giga bites')
+    .replace(/\bMegabytes?\b/gi,'mega bites')
+    .replace(/\bKilobytes?\b/gi,'quilo bites')
+    .replace(/\bbytes?\b/gi,'baits')
+    .replace(/\bbits?\b/gi,'bits')
+    // Wi-Fi
+    .replace(/\bWi[-‑]?Fi\b/gi,'uai fai')
+    // Termos técnicos — fonetização para sintetizador pt-PT
+    .replace(/\bWorld Wide Web\b/gi,'uorld uaid uéb')
+    .replace(/\bphishing\b/gi,'físshing')
+    .replace(/\bransomware\b/gi,'rânsom ver')
+    .replace(/\bmalware\b/gi,'mal ver')
+    .replace(/\bspyware\b/gi,'espai ver')
+    .replace(/\bsoftware\b/gi,'soft ver')
+    .replace(/\bhardware\b/gi,'hard ver')
+    .replace(/\bfirewall\b/gi,'faier uol')
+    .replace(/\bbackup\b/gi,'bec up')
+    .replace(/\bcloud\b/gi,'claud')
+    .replace(/\bBluetooth\b/gi,'blu tuz')
+    .replace(/\bbrowser\b/gi,'brauzer')
+    .replace(/\bTrojan\b/gi,'trojan')
+    .replace(/\bspam\b/gi,'espam')
+    .replace(/\bciberbullying\b/gi,'saiber buling')
+    .replace(/\bcyberbullying\b/gi,'saiber buling')
+    .replace(/\bonline\b/gi,'on laine')
+    .replace(/\bsites?\b/gi,'saites')
+    .replace(/\bweb\b/gi,'uéb')
+    .replace(/\bstreaming\b/gi,'estriming')
+    .replace(/\bdownload\b/gi,'daun lod')
+    .replace(/\bupload\b/gi,'up lod')
+    .replace(/\brouter\b/gi,'ruter')
+    .replace(/\bpixe[il]s?\b/gi,'píxeis')
+    // Remover aspas tipográficas para leitura mais fluida
+    .replace(/["""]/g,'');
+}
+function speak(txt){if(!sndOn)return;try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(normalizeTTS(txt));u.lang='pt-PT';u.rate=.88;u.pitch=1.05;const vs=window.speechSynthesis.getVoices();const pt=vs.find(v=>v.lang==='pt-PT')||vs.find(v=>v.lang.startsWith('pt'));if(pt)u.voice=pt;window.speechSynthesis.speak(u);}catch(e){}}
+window.speechSynthesis?.getVoices();
+
+document.getElementById('btnSnd').addEventListener('click',()=>{sndOn=!sndOn;document.getElementById('btnSnd').textContent=sndOn?'🔊':'🔇';});
+document.getElementById('btnHome').addEventListener('click',showStart);
+</script>
+</body>
+</html>
